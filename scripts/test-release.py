@@ -97,7 +97,7 @@ class ReleaseTests(unittest.TestCase):
         return subprocess.CompletedProcess(args, code, stdout)
 
     def artifacts(self, directory):
-        for target in release.packaging.TARGETS:
+        for target in release.packaging.RELEASE_TARGETS:
             binary = self.root / target
             binary.write_bytes(header_fixture(target))
             binary.chmod(0o755)
@@ -166,7 +166,7 @@ class ReleaseTests(unittest.TestCase):
         receipt = json.loads((candidate.directory / "release-receipt.json").read_text())
         self.assertEqual(receipt["run_id"], 123)
         self.assertEqual(receipt["commit"], COMMIT)
-        self.assertEqual(len(receipt["files"]), 6)
+        self.assertEqual(len(receipt["files"]), 4)
         self.assertTrue(any(args[:2] == ["git", "tag"] for args in self.calls))
         self.assertTrue(any(args[:2] == ["git", "push"] for args in self.calls))
         self.assertTrue(any(args[:4] == ["gh", "run", "watch", "123"] for args in self.calls))
@@ -261,7 +261,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("--draft", command)
         self.assertIn("--verify-tag", command)
         self.assertIn("--generate-notes", command)
-        self.assertEqual(len([argument for argument in command if argument.startswith(str(candidate.directory))]), 6)
+        self.assertEqual(len([argument for argument in command if argument.startswith(str(candidate.directory))]), 4)
         self.assertFalse(any(args[0] == "cargo" or args[:3] == ["gh", "workflow", "run"] for args in self.calls))
 
     def test_modified_assets_wrong_receipts_and_reruns_cannot_be_published(self):

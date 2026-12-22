@@ -225,14 +225,14 @@ cache; it does not establish normal cache-refresh latency.
   unknown paths, and missing history conservatively select Rust checks. Main
   comparisons include changes since a successful ancestor, including failed or
   cancelled pushes.
-- Selected CI runs Linux/macOS Clippy, Linux formatting and controlled faults,
+- Selected CI runs Linux Clippy, Linux formatting and controlled faults,
   full Linux coverage plus independently verified produced reports, and the
   reusable native distribution workflow. The final `required` job validates
   selected jobs and permitted skips; preserve it as the aggregate gate.
 - `.github/workflows/native-distribution.yml`: native tests, PTY/plugin checks,
   release builds, verified Cargo source packages and actual source installation,
   deterministic archives, combined manifest/checksums, and isolated Krew installs.
-  Targets are Linux x86_64/aarch64 musl and macOS x86_64/aarch64 Darwin. Archives
+  While macOS runners are paused, release targets are Linux x86_64/aarch64 musl. Archives
   contain the canonical executable and exact LICENSE; do not substitute renamed
   host binaries, synthetic headers, or `cargo package --no-verify` for real builds.
 - `.github/workflows/compatibility.yml` (Storage): builds GNU release binaries
@@ -240,7 +240,7 @@ cache; it does not establish normal cache-refresh latency.
   reuse, and runs all three storage backends. PRs use baseline Kubernetes on both
   architectures; weekly/default manual runs use all three reviewed versions.
 - `.github/workflows/maintenance.yml`: fresh cargo-deny advisory checks; weekly
-  and manual latest-stable checks on Linux/macOS run compatibility tests when
+  and manual latest-stable checks on Linux run compatibility tests when
   stable differs from the pin. `.github/workflows/fuzz.yml` runs the three parser
   targets under pinned nightly/ASan, with longer weekly runs.
 

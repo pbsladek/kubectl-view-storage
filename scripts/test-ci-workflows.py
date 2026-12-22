@@ -133,7 +133,7 @@ class WorkflowProtocols(unittest.TestCase):
         self.assertNotIn('stable', jobs)
         self.assertIn('lint', jobs['required']['needs'])
         lint = jobs['lint']
-        self.assertEqual({row['os'] for row in lint['strategy']['matrix']['include']}, {'ubuntu-24.04', 'macos-15'})
+        self.assertEqual({row['os'] for row in lint['strategy']['matrix']['include']}, {'ubuntu-24.04'})
         fault = next(step for step in lint['steps'] if step.get('run') == 'python3 scripts/check-mutations.py')
         self.assertEqual(fault['if'], "matrix.os == 'ubuntu-24.04'")
 
@@ -156,12 +156,12 @@ class WorkflowProtocols(unittest.TestCase):
                     exec(compile(code, 'stable-selection', 'exec'), {})
                 self.assertEqual(output.read_text(), 'differs=' + str(differs).lower() + '\n')
         jobs = yaml.safe_load((ROOT / '.github/workflows/maintenance.yml').read_text())['jobs']
-        self.assertEqual({row['os'] for row in jobs['stable']['strategy']['matrix']['include']}, {'ubuntu-24.04', 'macos-15'})
+        self.assertEqual({row['os'] for row in jobs['stable']['strategy']['matrix']['include']}, {'ubuntu-24.04'})
         self.assertEqual(jobs['stable']['if'], "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'")
 
-    def test_release_keeps_native_and_installed_validation_for_all_four_targets(self):
+    def test_release_keeps_native_and_installed_validation_for_both_linux_targets(self):
         jobs = yaml.safe_load((ROOT / '.github/workflows/native-distribution.yml').read_text())['jobs']
-        expected = {'x86_64-unknown-linux-musl', 'aarch64-unknown-linux-musl', 'x86_64-apple-darwin', 'aarch64-apple-darwin'}
+        expected = {'x86_64-unknown-linux-musl', 'aarch64-unknown-linux-musl'}
         for name in ('native', 'installed'):
             self.assertEqual({row['target'] for row in jobs[name]['strategy']['matrix']['include']}, expected)
         for name, dependency in (('manifest', 'native'), ('installed', 'manifest')):

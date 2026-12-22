@@ -40,12 +40,6 @@ jobs:
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-musl
             label: linux-arm64
-          - os: macos-15-intel
-            target: x86_64-apple-darwin
-            label: macos-amd64
-          - os: macos-15
-            target: aarch64-apple-darwin
-            label: macos-arm64
     runs-on: ${{ matrix.os }}
     env:
       RELEASE_TARGET: ${{ matrix.target }}
@@ -137,7 +131,7 @@ jobs:
           pattern: release-binary-*
           path: artifacts/release
           merge-multiple: true
-      - name: Generate only from all four actual archives
+      - name: Generate only from both native Linux archives
         env:
           RELEASE_REPOSITORY: ${{ github.repository }}
         run: |
@@ -163,12 +157,6 @@ jobs:
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-musl
             label: linux-arm64
-          - os: macos-15-intel
-            target: x86_64-apple-darwin
-            label: macos-amd64
-          - os: macos-15
-            target: aarch64-apple-darwin
-            label: macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7.0.1
