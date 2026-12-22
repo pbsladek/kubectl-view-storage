@@ -68,8 +68,6 @@ jobs:
         include:
           - os: ubuntu-24.04
             label: linux
-          - os: macos-15
-            label: macos
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7.0.1

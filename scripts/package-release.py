@@ -139,8 +139,11 @@ def expected_manifest(repository, selected, artifacts):
     return manifest
 
 
+RELEASE_TARGETS = ("x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl")
+
+
 def inspect_all(directory, selected):
-    return [inspect_archive(directory / archive_name(target, selected), target, selected) for target in TARGETS]
+    return [inspect_archive(directory / archive_name(target, selected), target, selected) for target in RELEASE_TARGETS]
 
 
 def checksums(artifacts):
@@ -173,7 +176,7 @@ def smoke(directory, selected, krew=None, kubectl=None, download=False):
         operating_system = {"Linux": "linux", "Darwin": "darwin"}.get(platform.system())
         arch = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}.get(platform.machine().lower())
         native = next((artifact for artifact in artifacts if (artifact["os"], artifact["arch"]) == (operating_system, arch)), None)
-        require(native is not None, "host is outside the four release platforms")
+        require(native is not None, "host is outside the active release platforms")
         krew, kubectl = krew or shutil.which("kubectl-krew"), kubectl or shutil.which("kubectl")
         require(krew and kubectl, "install Krew and kubectl before the actual local-install gate")
         krew, kubectl = str(Path(krew).resolve()), str(Path(kubectl).resolve())

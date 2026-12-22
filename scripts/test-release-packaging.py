@@ -42,7 +42,7 @@ class PackagingTests(unittest.TestCase):
         return release.pack(source, target, directory or self.artifacts, VERSION)
 
     def complete_set(self):
-        for target in release.TARGETS:
+        for target in release.RELEASE_TARGETS:
             self.pack(target)
         return release.generate(self.artifacts, REPOSITORY, VERSION)
 
@@ -69,12 +69,12 @@ class PackagingTests(unittest.TestCase):
         files = set(result.stdout.splitlines())
         self.assertEqual(files, expected)
 
-    def test_four_targets_have_distinct_selectors_hashes_and_canonical_layout(self):
+    def test_linux_targets_have_distinct_selectors_hashes_and_canonical_layout(self):
         artifacts = self.complete_set()
-        self.assertEqual(len({item["sha256"] for item in artifacts}), 4)
+        self.assertEqual(len({item["sha256"] for item in artifacts}), 2)
         manifest = json.loads((self.artifacts / "view-storage.yaml").read_text())
         selectors = {tuple(sorted(entry["selector"]["matchLabels"].items())) for entry in manifest["spec"]["platforms"]}
-        self.assertEqual(len(selectors), 4)
+        self.assertEqual(selectors, {(("arch", arch), ("os", "linux")) for arch in ("amd64", "arm64")})
         self.assertEqual(manifest["spec"]["version"], "v" + VERSION)
         for artifact in artifacts:
             self.assertEqual((self.artifacts / artifact["archive"]).stat().st_mode & 0o777, 0o644)
@@ -167,14 +167,14 @@ class PackagingTests(unittest.TestCase):
         self.complete_set()
         record = self.artifacts / "krew-smoke.json"
         record.write_text('{"status":"passed"}')
-        with mock.patch.object(release.shutil, "which", return_value=None), self.assertRaisesRegex(ValueError, "install Krew"):
+        with mock.patch.object(release.platform, "system", return_value="Linux"), mock.patch.object(release.platform, "machine", return_value="x86_64"), mock.patch.object(release.shutil, "which", return_value=None), self.assertRaisesRegex(ValueError, "install Krew"):
             release.smoke(self.artifacts, VERSION)
         self.assertEqual(json.loads(record.read_text())["status"], "failed")
 
     def smoke_fixture(self, download=False, license_mode="valid"):
         artifacts = self.complete_set()
         calls, roots = [], []
-        native = next(item for item in artifacts if item["target"] == "aarch64-apple-darwin")
+        native = next(item for item in artifacts if item["target"] == "aarch64-unknown-linux-musl")
 
         def run(command, **options):
             env = options["env"]
@@ -200,7 +200,7 @@ class PackagingTests(unittest.TestCase):
                 return subprocess_result("")
             return subprocess_result(f"kubectl-view-storage {VERSION}\n" if command[-1] == "--version" else "--require-metrics")
 
-        with mock.patch.object(release.platform, "system", return_value="Darwin"), mock.patch.object(release.platform, "machine", return_value="arm64"), mock.patch.object(release.subprocess, "run", side_effect=run):
+        with mock.patch.object(release.platform, "system", return_value="Linux"), mock.patch.object(release.platform, "machine", return_value="arm64"), mock.patch.object(release.subprocess, "run", side_effect=run):
             try:
                 release.smoke(self.artifacts, VERSION, Path("/mock/krew"), Path("/mock/kubectl"), download=download)
             finally:

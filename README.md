@@ -20,8 +20,8 @@ A Rust kubectl plugin for inspecting Kubernetes persistent volumes, claims, cons
 
 ## Build from source
 
-Tagged binaries for Linux/macOS AMD64 and ARM64, `SHA256SUMS`, and the generated
-Krew manifest are distributed through [GitHub Releases](https://github.com/pbsladek/kubectl-view-storage/releases).
+While macOS runners are paused, new releases provide Linux AMD64 and ARM64 binaries, `SHA256SUMS`, and the generated
+Krew manifest through [GitHub Releases](https://github.com/pbsladek/kubectl-view-storage/releases).
 Verify the downloaded archive's checksum, extract it, and put `kubectl-view_storage`
 on PATH. The command is `kubectl view-storage`.
 
