@@ -1,11 +1,7 @@
 Persistent volume claims
 Context: example  |  Namespace: demo
 
-PVC  PHASE  PODS  REQUESTED  PROVISIONED  FS SIZE  USED  AVAILABLE  USE%  INODE%  FS SAMPLE
----  -----  ----  ---------  -----------  -------  ----  ---------  ----  ------  ---------
-No matching resources.
-
-Declared consumers (runtime unverified)
+No claims matched the selected filters.
 
 Selection: complete (0 matched)
 Metrics: 0/0 claims fresh and complete; inodes: 0/0

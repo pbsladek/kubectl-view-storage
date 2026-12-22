@@ -257,8 +257,12 @@ pub(crate) fn select_checked<T: Counter, C: Checkpoint>(
         |a, b| {
             b.observed_at
                 .cmp(&a.observed_at)
-                .then_with(|| a.source.cmp(&b.source))
+                .then_with(|| a.source.node.cmp(&b.source.node))
+                .then_with(|| a.source.pod_id.cmp(&b.source.pod_id))
+                .then_with(|| a.source.volume_name.cmp(&b.source.volume_name))
                 .then_with(|| candidate_tie_key(a).cmp(&candidate_tie_key(b)))
+                .then_with(|| a.source.provider.cmp(&b.source.provider))
+                .then_with(|| a.source.claim.cmp(&b.source.claim))
         },
         control,
     )?;

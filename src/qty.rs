@@ -333,7 +333,7 @@ fn quantity_scale(suffix: &str) -> Result<(i32, usize), QuantityError> {
         "u" => (-6, 0),
         "m" => (-3, 0),
         "" => (0, 0),
-        "k" | "K" => (3, 0),
+        "k" => (3, 0),
         "M" => (6, 0),
         "G" => (9, 0),
         "T" => (12, 0),

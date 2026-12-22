@@ -2,10 +2,10 @@ Persistent volume claims
 Context: example  |  Namespace: demo
 
 No observed findings among confirmed matches; selection is incomplete.
+Collection note [consumers_forbidden]: Pod list denied; node filter membership is unknown.
 
 Selection: incomplete (0 matched, 1 unresolved)
 Metrics: 0/0 claims fresh and complete; inodes: 0/0 (confirmed matches only)
 Counts are lower bounds; strict check inconclusive.
 * Partial capacity: sum of known values; unknown values are excluded.
-Collection note [consumers_forbidden]: Pod list denied; node filter membership is unknown.
 Filesystem totals are per claim, not physical storage totals.

@@ -15,54 +15,58 @@ _kubectl-view_storage() {
 
     local context curcontext="$curcontext" state line
     _arguments "${_arguments_options[@]}" : \
-'--completions=[Print shell completions without reading kubeconfig or contacting a cluster]:COMPLETIONS:(bash zsh fish)' \
-'(-A --all-namespaces)-n+[]:NAMESPACE:_default' \
-'(-A --all-namespaces)--namespace=[]:NAMESPACE:_default' \
-'--context=[]:CONTEXT:_default' \
-'--kubeconfig=[]:KUBECONFIG:_files' \
-'--metrics-source=[]:METRICS_SOURCE:(kubelet prometheus)' \
-'--prometheus-url=[Explicit Prometheus base URL; Kubernetes credentials are never reused]:PROMETHEUS_URL:_default' \
-'--prometheus-token-file=[]:PROMETHEUS_TOKEN_FILE:_files' \
-'--prometheus-ca-file=[]:PROMETHEUS_CA_FILE:_files' \
-'--prometheus-cluster=[Exact cluster label selector, e.g. cluster=production]:PROMETHEUS_CLUSTER:_default' \
-'--view=[]:VIEW:(tree table summary issues stats)' \
-'-o+[]:OUTPUT:(text json csv)' \
-'--output=[]:OUTPUT:(text json csv)' \
-'--kind=[]:KIND:(pvc pv)' \
-'-l+[]:SELECTOR:_default' \
-'--selector=[]:SELECTOR:_default' \
-'--pvc=[]:PVC:_default' \
-'--pv=[]:PV:_default' \
-'--storage-class=[]:STORAGE_CLASS:_default' \
-'--driver=[]:DRIVER:_default' \
-'--node=[]:NODE:_default' \
+'(-A --all-namespaces)-n+[Show storage in this namespace]:NAMESPACE:_default' \
+'(-A --all-namespaces)--namespace=[Show storage in this namespace]:NAMESPACE:_default' \
+'--context=[Use this kubeconfig context]:CONTEXT:_default' \
+'--kubeconfig=[Read cluster configuration from this file]:KUBECONFIG:_files' \
+'--view=[Choose a storage inventory, summary, issues, or statistics view]:VIEW:((tree\:"Show storage grouped in a hierarchy"
+table\:"List individual claims or volumes"
+summary\:"Show totals for each group"
+issues\:"Show findings and their evidence"
+stats\:"Show size distributions and storage statistics"))' \
+'-o+[Choose the report format]:OUTPUT:(text json csv)' \
+'--output=[Choose the report format]:OUTPUT:(text json csv)' \
+'--color=[Choose when to color terminal output]:COLOR:(auto always never)' \
+'--kind=[List claims (pvc) or persistent volumes (pv)]:KIND:(pvc pv)' \
+'-l+[Filter inventory by Kubernetes label selector]:SELECTOR:_default' \
+'--selector=[Filter inventory by Kubernetes label selector]:SELECTOR:_default' \
+'--pvc=[Filter by claim name]:PVC:_default' \
+'--pv=[Filter by persistent volume name]:PV:_default' \
+'--storage-class=[Filter by storage class (use an empty string for classless volumes)]:STORAGE_CLASS:_default' \
+'--driver=[Filter by storage driver]:DRIVER:_default' \
+'--node=[Filter by the node hosting a consumer]:NODE:_default' \
 '--statefulset=[Select claims referenced by live pods controlled by this StatefulSet]:STATEFULSET:_default' \
 '--workload=[Select live claims by verified controller, e.g. deployment/api or cronjob/backup]:WORKLOAD:_default' \
+'--metrics-source=[Choose the source of usage measurements]:METRICS_SOURCE:(kubelet prometheus)' \
+'--prometheus-url=[Explicit Prometheus base URL; Kubernetes credentials are never reused]:PROMETHEUS_URL:_default' \
+'--prometheus-token-file=[Read the Prometheus bearer token from this file]:PROMETHEUS_TOKEN_FILE:_files' \
+'--prometheus-ca-file=[Trust this CA certificate for Prometheus]:PROMETHEUS_CA_FILE:_files' \
+'--prometheus-cluster=[Exact cluster label selector, e.g. cluster=production]:PROMETHEUS_CLUSTER:_default' \
 '--compare=[Earlier JSON report used to calculate observed growth and time to full]:REPORT.json:_files' \
-'--watch=[Refresh after each completed collection; stats keeps the preceding sample]:WATCH:_default' \
+'--watch=[Refresh after each collection, e.g. --watch 30s. Use ms, s, m, or h]:WATCH:_default' \
 '--watch-count=[Stop after this many watch cycles (otherwise continue until interrupted)]:WATCH_COUNT:_default' \
-'--request-timeout=[]:REQUEST_TIMEOUT:_default' \
-'--timeout=[]:TIMEOUT:_default' \
-'--concurrency=[]:CONCURRENCY:_default' \
-'--max-metrics-age=[]:MAX_METRICS_AGE:_default' \
-'--warn-used=[]:WARN_USED:_default' \
-'--critical-used=[]:CRITICAL_USED:_default' \
-'--fail-on=[]:FAIL_ON:_default' \
-'--color=[]:COLOR:(auto always never)' \
-'*-g+[]:GROUP_BY:(storageclass namespace pvc pv driver pod node accessmode volumemode phase statefulset workload)' \
-'*--group-by=[]:GROUP_BY:(storageclass namespace pvc pv driver pod node accessmode volumemode phase statefulset workload)' \
+'--max-metrics-age=[Treat samples older than this duration as stale]:MAX_METRICS_AGE:_default' \
+'--warn-used=[Warn when usage reaches this percentage]:WARN_USED:_default' \
+'--critical-used=[Report critical pressure when usage reaches this percentage]:CRITICAL_USED:_default' \
+'--fail-on=[Exit 3 for findings at or above this severity, or 4 if the check is inconclusive]:FAIL_ON:_default' \
+'--timeout=[Limit collection time, e.g. --timeout 2m. Use ms, s, m, or h]:TIMEOUT:_default' \
+'--request-timeout=[Limit the duration of each API request]:REQUEST_TIMEOUT:_default' \
+'--concurrency=[Limit the number of simultaneous requests]:CONCURRENCY:_default' \
+'--completions=[Print shell completions without reading kubeconfig or contacting a cluster]:COMPLETIONS:(bash zsh fish)' \
+'*-g+[Group from outermost to innermost, e.g. -g namespace,storageclass]:GROUP_BY:(storageclass namespace pvc pv driver pod node accessmode volumemode phase statefulset workload)' \
+'*--group-by=[Group from outermost to innermost, e.g. -g namespace,storageclass]:GROUP_BY:(storageclass namespace pvc pv driver pod node accessmode volumemode phase statefulset workload)' \
 '--units=[Units for text views and stats CSV\: auto, B, KB..PB, or KiB..PiB (case insensitive)]:UNITS:(auto B KB MB GB TB PB KiB MiB GiB TiB PiB)' \
-'--sort=[]:SORT:(name requested provisioned used available used-percent inode-percent severity name\:asc name\:desc requested\:asc requested\:desc provisioned\:asc provisioned\:desc used\:asc used\:desc available\:asc available\:desc used-percent\:asc used-percent\:desc inode-percent\:asc inode-percent\:desc severity\:asc severity\:desc)' \
-'--build-info[Print package version, build revision, compiler, and report schema, then exit]' \
-'-A[]' \
-'--all-namespaces[]' \
-'-u[]' \
-'--utilization[]' \
+'--sort=[Sort records by field and direction, for example name\:asc]:SORT:(name requested provisioned used available used-percent inode-percent severity name\:asc name\:desc requested\:asc requested\:desc provisioned\:asc provisioned\:desc used\:asc used\:desc available\:asc available\:desc used-percent\:asc used-percent\:desc inode-percent\:asc inode-percent\:desc severity\:asc severity\:desc)' \
+'-A[Show storage across all namespaces]' \
+'--all-namespaces[Show storage across all namespaces]' \
+'-u[Show filesystem usage and sample freshness]' \
+'--utilization[Show filesystem usage and sample freshness]' \
+'--wide[Include volume details, declared consumers, and collection costs]' \
 '(--prometheus-cluster)--prometheus-single-cluster[Assert that the endpoint contains only the selected Kubernetes cluster]' \
-'--wide[]' \
-'--require-metrics[]' \
-'-h[Print help]' \
-'--help[Print help]' \
+'--require-metrics[Require complete, fresh byte metrics for eligible volumes. Exit 4 if inconclusive]' \
+'--build-info[Print package version, build revision, compiler, and report schema, then exit]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
 '-V[Print version]' \
 '--version[Print version]' \
 && ret=0

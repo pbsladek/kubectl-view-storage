@@ -4,6 +4,7 @@ Context: example  |  Namespace: demo
 GROUP  COUNT  REQUESTED  PROVISIONED  FS SIZE  USED  AVAILABLE  USE%  METRICS          PHASES
 -----  -----  ---------  -----------  -------  ----  ---------  ----  ---------------  ------
 TOTAL      0        0 B          0 B       --    --         --    --  0/0 Unavailable
+Key: -- means unknown; n/a means not applicable.
 
 Selection: complete (0 matched)
 Metrics: 0/0 claims fresh and complete; inodes: 0/0

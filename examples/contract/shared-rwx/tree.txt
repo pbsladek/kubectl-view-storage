@@ -10,6 +10,6 @@ Node: worker-b      1    100 GiB      100 GiB  100 GiB  40 GiB     55 GiB  40.0%
 
 Selection: complete (1 matched)
 Metrics: 1/1 claims fresh and complete; inodes: 1/1
-Latest sample: 2026-11-06T19:59:50Z
+Latest sample: 10s ago (2026-11-06T19:59:50Z)
 Shared references: do not add sibling totals; the root counts each volume once.
 Filesystem totals are per claim, not physical storage totals.

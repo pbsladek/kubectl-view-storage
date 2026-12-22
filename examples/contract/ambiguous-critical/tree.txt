@@ -7,6 +7,7 @@ Node: worker-a      1    100 GiB      100 GiB       --      --         --     --
 `- PVC: shared      1    100 GiB      100 GiB  100 GiB  99 GiB      1 GiB  99.0%  Conflicting
 Node: worker-b      1    100 GiB      100 GiB       --      --         --     --  Unavailable
 `- PVC: shared      1    100 GiB      100 GiB  100 GiB  99 GiB      1 GiB  99.0%  Conflicting
+Key: -- means unknown; n/a means not applicable.
 
 Selection: complete (1 matched)
 Metrics: 0/1 claims fresh and complete; inodes: 1/1
