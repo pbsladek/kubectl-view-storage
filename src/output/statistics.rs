@@ -41,10 +41,18 @@ pub(super) fn statistics_text<C: Checkpoint>(
         }
         sums.rows.push(cells);
     }
-    sums.draw(out, control)?;
-    statistics_filesystems(out, calculations, unit, utilization, control)?;
-    statistics_distributions(out, calculations, unit, wide, control)?;
-    statistics_growth(out, calculations, unit, control)?;
+    let mut legend_shown = false;
+    sums.draw(out, &mut legend_shown, control)?;
+    statistics_filesystems(
+        out,
+        calculations,
+        unit,
+        utilization,
+        &mut legend_shown,
+        control,
+    )?;
+    statistics_distributions(out, calculations, unit, wide, &mut legend_shown, control)?;
+    statistics_growth(out, calculations, unit, &mut legend_shown, control)?;
     for row in items(&calculations["rows"]) {
         control.step()?;
         let gaps = &row["capacity_gaps"];
@@ -100,6 +108,7 @@ fn statistics_filesystems<C: Checkpoint>(
     calculations: &Value,
     unit: crate::calculations::Unit,
     utilization: bool,
+    legend_shown: &mut bool,
     control: &mut C,
 ) -> Result<(), C::Error> {
     if utilization {
@@ -123,7 +132,11 @@ fn statistics_filesystems<C: Checkpoint>(
                     calculated_amount(&fs[field], unit)
                 });
             }
-            cells.push(percent(&fs["used_percent"]));
+            cells.push(if fs["status"] == "not_applicable" {
+                "n/a".into()
+            } else {
+                percent(&fs["used_percent"])
+            });
             cells.push(format!(
                 "{}/{}",
                 cell(&fs["coverage"]["fresh_complete"]),
@@ -131,7 +144,7 @@ fn statistics_filesystems<C: Checkpoint>(
             ));
             filesystems.rows.push(cells);
         }
-        filesystems.draw(out, control)?;
+        filesystems.draw(out, legend_shown, control)?;
     }
     Ok(())
 }
@@ -140,6 +153,7 @@ fn statistics_growth<C: Checkpoint>(
     out: &mut String,
     calculations: &Value,
     unit: crate::calculations::Unit,
+    legend_shown: &mut bool,
     control: &mut C,
 ) -> Result<(), C::Error> {
     use crate::calculations::format_seconds;
@@ -171,7 +185,7 @@ fn statistics_growth<C: Checkpoint>(
                 },
             ]);
         }
-        table.draw(out, control)?;
+        table.draw(out, legend_shown, control)?;
         let mut reasons: BTreeMap<&str, usize> = BTreeMap::new();
         for rate in items(&calculations["comparison"]["records"]) {
             control.step()?;
@@ -209,6 +223,7 @@ fn statistics_distributions<C: Checkpoint>(
     calculations: &Value,
     unit: crate::calculations::Unit,
     wide: bool,
+    legend_shown: &mut bool,
     control: &mut C,
 ) -> Result<(), C::Error> {
     out.push_str(if wide {
@@ -242,7 +257,7 @@ fn statistics_distributions<C: Checkpoint>(
             );
         }
     }
-    stats_table.draw(out, control)?;
+    stats_table.draw(out, legend_shown, control)?;
     let _ = writeln!(
         out,
         "\nDistribution of named storage-class totals ({} classes)\n",
@@ -262,7 +277,7 @@ fn statistics_distributions<C: Checkpoint>(
             unit,
         );
     }
-    classes.draw(out, control)?;
+    classes.draw(out, legend_shown, control)?;
     let states = &calculations["storage_classes"]["record_counts_by_assignment"];
     if states.get("classless").is_some()
         || states.get("unassigned").is_some()

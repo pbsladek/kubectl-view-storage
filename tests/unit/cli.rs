@@ -128,3 +128,16 @@ fn help_version_and_duration() {
         );
     }
 }
+
+#[test]
+fn storage_class_accepts_classless_but_rejects_control_characters() {
+    assert_eq!(
+        parse(&["--storage-class", ""])
+            .unwrap()
+            .filters
+            .storage_class
+            .as_deref(),
+        Some("")
+    );
+    assert!(parse(&["--storage-class", "fast\n"]).is_err());
+}

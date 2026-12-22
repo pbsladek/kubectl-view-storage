@@ -267,7 +267,10 @@ async fn every_contract_scenario_runs_through_real_http_and_all_six_outputs() {
                 document["summary"]["filesystem"]["newest_observed_at"].as_str()
             {
                 assert!(
-                    actual.contains(&format!("Latest sample: {timestamp}")),
+                    actual
+                        .lines()
+                        .any(|line| line.starts_with("Latest sample: ")
+                            && line.ends_with(&format!("({timestamp})"))),
                     "{name}/{view}: actual observation timestamp must be displayed"
                 );
             }

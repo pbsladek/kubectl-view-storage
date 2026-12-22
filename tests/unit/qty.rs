@@ -16,7 +16,6 @@ fn quantities_cover_suffixes_and_round_up() {
         ("1u", 1),
         ("1n", 1),
         ("1k", 1000),
-        ("1K", 1000),
         ("1M", 1000000),
         ("1G", 1000000000),
         ("1T", 1000000000000),
@@ -44,7 +43,7 @@ fn quantities_cover_suffixes_and_round_up() {
 #[test]
 fn quantity_errors_are_explicit() {
     for input in [
-        "", ".", " 1", "1 ", "1e", "1e--1", "1e+", "NaN", "inf", "1ki", "1..2", "++1", "1e1x",
+        "", ".", " 1", "1 ", "1e", "1e--1", "1e+", "NaN", "inf", "1K", "1ki", "1..2", "++1", "1e1x",
     ] {
         assert_eq!(
             input.parse::<Bytes>(),

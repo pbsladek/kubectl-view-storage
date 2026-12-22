@@ -24,7 +24,7 @@ warning  demo/exhausted: Filesystem usage high [filesystem_usage_high]
 
 Selection: complete (2 matched)
 Metrics: 1/2 claims fresh and complete; inodes: 2/2
-Latest sample: 2026-11-06T19:59:50Z
+Latest sample: 10s ago (2026-11-06T19:59:50Z)
 Bytes unavailable: 1 available bytes missing
-Findings: 3 critical, 1 warning (details: --view issues)
+Findings: 3 critical, 1 warning
 Filesystem totals are per claim, not physical storage totals.

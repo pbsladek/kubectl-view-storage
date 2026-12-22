@@ -23,16 +23,12 @@ _kubectl__view_storage() {
 
     case "${cmd}" in
         kubectl__view_storage)
-            opts="-n -A -u -o -l -g -h -V --build-info --completions --namespace --all-namespaces --context --kubeconfig --utilization --metrics-source --prometheus-url --prometheus-token-file --prometheus-ca-file --prometheus-cluster --prometheus-single-cluster --view --wide --output --kind --selector --pvc --pv --storage-class --driver --node --statefulset --workload --compare --watch --watch-count --request-timeout --timeout --concurrency --max-metrics-age --warn-used --critical-used --require-metrics --fail-on --color --group-by --units --sort --help --version"
+            opts="-n -A -u -o -l -g -h -V --namespace --all-namespaces --context --kubeconfig --view --utilization --wide --output --color --kind --selector --pvc --pv --storage-class --driver --node --statefulset --workload --metrics-source --prometheus-url --prometheus-token-file --prometheus-ca-file --prometheus-cluster --prometheus-single-cluster --compare --watch --watch-count --max-metrics-age --warn-used --critical-used --require-metrics --fail-on --timeout --request-timeout --concurrency --build-info --completions --group-by --units --sort --help --version"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 1 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
             fi
             case "${prev}" in
-                --completions)
-                    COMPREPLY=($(compgen -W "bash zsh fish" -- "${cur}"))
-                    return 0
-                    ;;
                 --namespace)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
@@ -49,26 +45,6 @@ _kubectl__view_storage() {
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
-                --metrics-source)
-                    COMPREPLY=($(compgen -W "kubelet prometheus" -- "${cur}"))
-                    return 0
-                    ;;
-                --prometheus-url)
-                    COMPREPLY=($(compgen -f "${cur}"))
-                    return 0
-                    ;;
-                --prometheus-token-file)
-                    COMPREPLY=($(compgen -f "${cur}"))
-                    return 0
-                    ;;
-                --prometheus-ca-file)
-                    COMPREPLY=($(compgen -f "${cur}"))
-                    return 0
-                    ;;
-                --prometheus-cluster)
-                    COMPREPLY=($(compgen -f "${cur}"))
-                    return 0
-                    ;;
                 --view)
                     COMPREPLY=($(compgen -W "tree table summary issues stats" -- "${cur}"))
                     return 0
@@ -79,6 +55,10 @@ _kubectl__view_storage() {
                     ;;
                 -o)
                     COMPREPLY=($(compgen -W "text json csv" -- "${cur}"))
+                    return 0
+                    ;;
+                --color)
+                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
                     return 0
                     ;;
                 --kind)
@@ -121,6 +101,26 @@ _kubectl__view_storage() {
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
+                --metrics-source)
+                    COMPREPLY=($(compgen -W "kubelet prometheus" -- "${cur}"))
+                    return 0
+                    ;;
+                --prometheus-url)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --prometheus-token-file)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --prometheus-ca-file)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --prometheus-cluster)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
                 --compare)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
@@ -130,18 +130,6 @@ _kubectl__view_storage() {
                     return 0
                     ;;
                 --watch-count)
-                    COMPREPLY=($(compgen -f "${cur}"))
-                    return 0
-                    ;;
-                --request-timeout)
-                    COMPREPLY=($(compgen -f "${cur}"))
-                    return 0
-                    ;;
-                --timeout)
-                    COMPREPLY=($(compgen -f "${cur}"))
-                    return 0
-                    ;;
-                --concurrency)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
@@ -161,8 +149,20 @@ _kubectl__view_storage() {
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
-                --color)
-                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
+                --timeout)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --request-timeout)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --concurrency)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --completions)
+                    COMPREPLY=($(compgen -W "bash zsh fish" -- "${cur}"))
                     return 0
                     ;;
                 --group-by)

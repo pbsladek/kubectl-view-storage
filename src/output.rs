@@ -305,11 +305,18 @@ impl TextTable {
             rows: vec![],
         }
     }
-    fn draw<C: Checkpoint>(&self, out: &mut String, control: &mut C) -> Result<(), C::Error> {
+    fn draw<C: Checkpoint>(
+        &self,
+        out: &mut String,
+        legend_shown: &mut bool,
+        control: &mut C,
+    ) -> Result<(), C::Error> {
         let mut widths: Vec<_> = self.columns.iter().map(|(label, _)| label.len()).collect();
+        let mut needs_legend = false;
         for row in &self.rows {
             for (index, value) in row.iter().enumerate() {
                 control.step()?;
+                needs_legend |= matches!(value.as_str(), "--" | "--*" | "n/a");
                 widths[index] = widths[index].max(value.chars().count());
             }
         }
@@ -341,6 +348,10 @@ impl TextTable {
             }
             let _ = writeln!(out, "{}", line.trim_end());
         }
+        if needs_legend && !*legend_shown {
+            out.push_str("Key: -- means unknown; n/a means not applicable.\n");
+            *legend_shown = true;
+        }
         Ok(())
     }
 }
@@ -350,7 +361,7 @@ fn pod_count(record: &Value) -> String {
         record["terminating_consumer_count"].as_u64(),
     ) {
         (Some(active), Some(0)) => active.to_string(),
-        (Some(active), Some(deleting)) => format!("{active}+{deleting}d"),
+        (Some(active), Some(deleting)) => format!("{active} active, {deleting} deleting"),
         _ => "--".into(),
     }
 }
@@ -445,20 +456,7 @@ pub fn text_with_options(report: &Report, options: TextOptions) -> String {
     render_checked(report, options, &mut Unbounded).unwrap_or_else(|never| match never {})
 }
 
-fn render_checked<C: Checkpoint>(
-    report: &Report,
-    options: TextOptions,
-    control: &mut C,
-) -> Result<String, C::Error> {
-    let TextOptions {
-        view,
-        wide,
-        color,
-        units,
-        ..
-    } = options;
-    let value = &report.document;
-    let utilization = value["query"]["utilization"] == true;
+fn report_heading(value: &Value) -> String {
     let mut out = format!(
         "{}\nContext: {}  |  {}\n\n",
         if value["query"]["kind"] == "pv" {
@@ -476,7 +474,6 @@ fn render_checked<C: Checkpoint>(
             )
         }
     );
-    let mut records = BTreeMap::new();
     if let Some(cycle) = value.get("watch") {
         let _ = writeln!(
             out,
@@ -487,6 +484,25 @@ fn render_checked<C: Checkpoint>(
             cell(&cycle["interval_seconds"])
         );
     }
+    out
+}
+
+fn render_checked<C: Checkpoint>(
+    report: &Report,
+    options: TextOptions,
+    control: &mut C,
+) -> Result<String, C::Error> {
+    let TextOptions {
+        view,
+        wide,
+        color,
+        units,
+        ..
+    } = options;
+    let value = &report.document;
+    let utilization = value["query"]["utilization"] == true;
+    let mut out = report_heading(value);
+    let mut records = BTreeMap::new();
     for record in items(&value["records"]) {
         control.step()?;
         if let Some(id) = record["id"].as_str() {
@@ -499,11 +515,18 @@ fn render_checked<C: Checkpoint>(
         units,
         color,
     };
+    let has_records = items(&value["records"]).next().is_some();
     render_view(&mut out, report, view, wide, &context, control)?;
-    if wide {
+    if !has_records {
+        collection_notes(&mut out, value, control)?;
+    }
+    if utilization && has_records {
+        filesystem_size_note(&mut out, value, control)?;
+    }
+    if wide && has_records {
         declared(&mut out, value, control)?;
     }
-    footer(&mut out, report, utilization, control)?;
+    footer(&mut out, report, view, utilization, control)?;
     if wide {
         details::collection_cost(&mut out, value, control)?;
     }
@@ -520,6 +543,10 @@ fn render_view<C: Checkpoint>(
     control: &mut C,
 ) -> Result<(), C::Error> {
     let value = &report.document;
+    if matches!(view, View::Tree | View::Table) && items(&value["records"]).next().is_none() {
+        empty(out, value, control)?;
+        return Ok(());
+    }
     match view {
         View::Stats => statistics_text(out, value, context.utilization, wide, control),
         View::Tree => tree_view(out, value, context, control),
@@ -543,12 +570,40 @@ fn record_identity(record: &Value) -> String {
         format!("{}/{}", cell(&record["namespace"]), cell(&record["name"]))
     }
 }
-fn empty(out: &mut String, report: &Value) {
-    out.push_str(if report["selection"]["complete"] == true {
-        "No matching resources.\n"
+fn empty<C: Checkpoint>(out: &mut String, report: &Value, control: &mut C) -> Result<(), C::Error> {
+    let noun = if report["query"]["kind"] == "pv" {
+        "volume"
     } else {
-        "No confirmed matches; query membership is unresolved.\n"
-    });
+        "claim"
+    };
+    let selection = &report["selection"];
+    if selection["complete"] == true {
+        let _ = writeln!(out, "No {noun}s matched the selected filters.");
+        return Ok(());
+    }
+    let count = cell(&selection["unknown_count"]);
+    let plural = if count == "1" { "" } else { "s" };
+    let mut fields = std::collections::BTreeSet::new();
+    for record in items(&selection["unknown_records"]) {
+        control.step()?;
+        for field in items(&record["unresolved_fields"]) {
+            control.step()?;
+            fields.insert(cell(field).replace('_', " "));
+        }
+    }
+    let filters = match fields.len() {
+        0 => "selected filters".into(),
+        1 => format!("{} filter", fields.into_iter().collect::<String>()),
+        _ => format!(
+            "selected filters ({})",
+            fields.into_iter().collect::<Vec<_>>().join(", ")
+        ),
+    };
+    let _ = writeln!(
+        out,
+        "No confirmed matches. {count} {noun}{plural} could not be checked against the {filters}."
+    );
+    Ok(())
 }
 fn group_label(group: &Value) -> String {
     let label = if group["value_state"] == "known" {
@@ -775,6 +830,7 @@ fn declared<C: Checkpoint>(
 fn footer<C: Checkpoint>(
     out: &mut String,
     report: &Report,
+    view: View,
     utilization: bool,
     control: &mut C,
 ) -> Result<(), C::Error> {
@@ -820,6 +876,24 @@ fn footer<C: Checkpoint>(
             "Strict {level} check inconclusive: conflicting fresh candidates report {level} pressure."
         );
     }
+    finding_counts(out, value, view, control)?;
+    if value["summary"]["overlapping_children"] == true || has_overlap(&value["groups"], control)? {
+        out.push_str(
+            "Shared references: do not add sibling totals; the root counts each volume once.\n",
+        );
+    }
+    if items(&value["records"]).next().is_some() {
+        collection_notes(out, value, control)?;
+    }
+    filesystem_caveats(out, value, utilization, control)?;
+    Ok(())
+}
+fn finding_counts<C: Checkpoint>(
+    out: &mut String,
+    value: &Value,
+    view: View,
+    control: &mut C,
+) -> Result<(), C::Error> {
     let mut finding_counts = BTreeMap::new();
     for finding in items(&value["findings"]) {
         control.step()?;
@@ -838,15 +912,22 @@ fn footer<C: Checkpoint>(
             .collect();
         let _ = writeln!(
             out,
-            "Findings: {} (details: --view issues)",
-            counts.join(", ")
+            "Findings: {}{}",
+            counts.join(", "),
+            if view == View::Issues {
+                ""
+            } else {
+                " (details: --view issues)"
+            }
         );
     }
-    if value["summary"]["overlapping_children"] == true || has_overlap(&value["groups"], control)? {
-        out.push_str(
-            "Shared references: do not add sibling totals; the root counts each volume once.\n",
-        );
-    }
+    Ok(())
+}
+fn collection_notes<C: Checkpoint>(
+    out: &mut String,
+    value: &Value,
+    control: &mut C,
+) -> Result<(), C::Error> {
     for diagnostic in items(&value["diagnostics"]) {
         control.step()?;
         let _ = writeln!(
@@ -856,7 +937,6 @@ fn footer<C: Checkpoint>(
             cell(&diagnostic["message"])
         );
     }
-    filesystem_caveats(out, value, utilization, control)?;
     Ok(())
 }
 fn has_overlap<C: Checkpoint>(groups: &Value, control: &mut C) -> Result<bool, C::Error> {
@@ -1164,6 +1244,27 @@ fn declared_mounts<C: Checkpoint>(
     Ok(())
 }
 
+fn sample_time(sample: &Value, finished: &Value) -> String {
+    let timestamp = cell(sample);
+    let parse = |value: &Value| value.as_str()?.parse::<jiff::Timestamp>().ok();
+    let (Some(observed), Some(end)) = (parse(sample), parse(finished)) else {
+        return timestamp;
+    };
+    let elapsed = end.duration_since(observed);
+    let seconds = elapsed.as_secs().unsigned_abs();
+    let (amount, unit) = match seconds {
+        0..60 => (seconds, "s"),
+        60..3600 => (seconds / 60, "m"),
+        3600..86400 => (seconds / 3600, "h"),
+        _ => (seconds / 86400, "d"),
+    };
+    if elapsed.is_negative() {
+        format!("{amount}{unit} after collection ({timestamp})")
+    } else {
+        format!("{amount}{unit} ago ({timestamp})")
+    }
+}
+
 fn metrics_footer<C: Checkpoint>(
     out: &mut String,
     value: &Value,
@@ -1192,7 +1293,14 @@ fn metrics_footer<C: Checkpoint>(
             }
         );
         if !fs["newest_observed_at"].is_null() {
-            let _ = writeln!(out, "Latest sample: {}", cell(&fs["newest_observed_at"]));
+            let _ = writeln!(
+                out,
+                "Latest sample: {}",
+                sample_time(
+                    &fs["newest_observed_at"],
+                    &value["collection"]["finished_at"]
+                )
+            );
         }
         for (family, label) in [(fs, "Bytes"), (inodes, "Inodes")] {
             if let Some(reasons) = family["coverage"]["by_reason"].as_object() {
@@ -1212,6 +1320,36 @@ fn metrics_footer<C: Checkpoint>(
     Ok(())
 }
 
+fn filesystem_size_note<C: Checkpoint>(
+    out: &mut String,
+    value: &Value,
+    control: &mut C,
+) -> Result<(), C::Error> {
+    let mut exceeds = 0;
+    for record in items(&value["records"]) {
+        control.step()?;
+        let capacity = record["filesystem"]["capacity_bytes"]
+            .as_str()
+            .and_then(|s| s.parse::<u128>().ok());
+        let provisioned = record["provisioned_bytes"]
+            .as_str()
+            .and_then(|s| s.parse::<u128>().ok());
+        if let (Some(capacity), Some(provisioned)) = (capacity, provisioned)
+            && capacity > provisioned
+        {
+            exceeds += 1;
+        }
+    }
+    if exceeds > 0 {
+        let _ = writeln!(
+            out,
+            "Note: filesystem size exceeds provisioned size on {exceeds} {}. The driver may be reporting the size of the backing filesystem.",
+            if exceeds == 1 { "volume" } else { "volumes" }
+        );
+    }
+    Ok(())
+}
+
 fn filesystem_caveats<C: Checkpoint>(
     out: &mut String,
     value: &Value,
@@ -1220,30 +1358,12 @@ fn filesystem_caveats<C: Checkpoint>(
 ) -> Result<(), C::Error> {
     if utilization {
         let mut overlapping = false;
-        let mut exceeds = 0;
         for record in items(&value["records"]) {
             control.step()?;
             overlapping |= record["overlapping_filesystem"] == true;
-            let capacity = record["filesystem"]["capacity_bytes"]
-                .as_str()
-                .and_then(|s| s.parse::<u128>().ok());
-            let provisioned = record["provisioned_bytes"]
-                .as_str()
-                .and_then(|s| s.parse::<u128>().ok());
-            if let (Some(capacity), Some(provisioned)) = (capacity, provisioned)
-                && capacity > provisioned
-            {
-                exceeds += 1;
-            }
         }
         if overlapping {
             out.push_str("Known shared filesystems are excluded from additive metrics coverage and totals; individual observations remain visible.\n");
-        }
-        if exceeds > 0 {
-            let _ = writeln!(
-                out,
-                "Note: filesystem size exceeds provisioned size on {exceeds} volume(s); the driver may report backing storage."
-            );
         }
         out.push_str("Filesystem totals are per claim, not physical storage totals.\n");
     }

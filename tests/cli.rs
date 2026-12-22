@@ -14,7 +14,23 @@ fn help_and_version_succeed_without_configuration_or_network() {
         assert!(output.status.success());
         assert!(!output.stdout.is_empty());
         if flag == "--help" {
-            assert!(String::from_utf8_lossy(&output.stdout).contains("--metrics-source"));
+            let help = String::from_utf8_lossy(&output.stdout);
+            for phrase in [
+                "Usage: kubectl view-storage [OPTIONS]",
+                "-g namespace,storageclass",
+                "Show totals for each group",
+                "Exit 3 for findings",
+                "4 if the check is inconclusive",
+                "--watch 30s",
+                "--timeout 2m",
+                "ms, s, m, or h",
+                "--metrics-source",
+            ] {
+                assert!(help.contains(phrase), "missing help text: {phrase}");
+            }
+            assert!(help.contains("kubectl view-storage -n payments -u --view issues"));
+            assert!(help.find("Scope:").unwrap() < help.find("Utilities:").unwrap());
+            assert!(help.contains("Show filesystem usage and sample freshness"));
         }
         assert!(output.stderr.is_empty());
     }

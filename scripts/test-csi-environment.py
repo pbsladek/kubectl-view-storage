@@ -373,7 +373,7 @@ class CsiChecks(unittest.TestCase):
                 validation = evidence / "csi-validation.json"
                 validation.write_text('{"status":"passed"}')
                 owned = ("view-storage-csi", root / "config.yaml", root / "state.json", {"run_id": RUN})
-                with patch.object(cluster, "ROOT", root), patch.object(cluster, "LOCAL", root / ".local"), patch.object(cluster, "read_owned", return_value=owned), patch.object(cluster, "verify_csi_lock", return_value=LOCK), patch.object(csi, "verify", side_effect=error):
+                with patch.object(cluster, "ROOT", root), patch.object(cluster, "LOCAL", root / ".local"), patch.object(cluster, "read_owned", return_value=owned), patch.object(cluster, "run", return_value=json.dumps({"clientVersion": {"gitVersion": "v" + cluster.VERSIONS["kubectl"]}})), patch.object(cluster, "verify_csi_lock", return_value=LOCK), patch.object(csi, "verify", side_effect=error):
                     with self.assertRaises(type(error)):
                         cluster.verify("csi")
                 self.assertEqual(json.loads(validation.read_text())["status"], "failed")

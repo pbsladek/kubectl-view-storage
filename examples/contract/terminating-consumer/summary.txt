@@ -8,5 +8,5 @@ Class: fast      1    100 GiB      100 GiB  100 GiB  40 GiB     55 GiB  40.0%  1
 
 Selection: complete (1 matched)
 Metrics: 1/1 claims fresh and complete; inodes: 1/1
-Latest sample: 2026-11-06T19:59:50Z
+Latest sample: 10s ago (2026-11-06T19:59:50Z)
 Filesystem totals are per claim, not physical storage totals.
