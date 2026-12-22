@@ -1,16 +1,12 @@
 Persistent volume claims
 Context: example  |  Namespace: demo
 
-PVC  PHASE  PODS  REQUESTED  PROVISIONED  FS SIZE  USED  AVAILABLE  USE%  INODE%  FS SAMPLE
----  -----  ----  ---------  -----------  -------  ----  ---------  ----  ------  ---------
-No confirmed matches; query membership is unresolved.
-
-Declared consumers (runtime unverified)
+No confirmed matches. 1 claim could not be checked against the node filter.
+Collection note [consumers_forbidden]: Pod list denied; node filter membership is unknown.
 
 Selection: incomplete (0 matched, 1 unresolved)
 Metrics: 0/0 claims fresh and complete; inodes: 0/0 (confirmed matches only)
 Counts are lower bounds; strict check inconclusive.
 * Partial capacity: sum of known values; unknown values are excluded.
-Collection note [consumers_forbidden]: Pod list denied; node filter membership is unknown.
 Filesystem totals are per claim, not physical storage totals.
 Collection cost: 2 requests (base 1, enrichment 1/256, kubelet 0, Prometheus 0); 906 bytes read.

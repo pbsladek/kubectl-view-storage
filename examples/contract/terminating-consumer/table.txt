@@ -1,10 +1,9 @@
 Persistent volume claims
 Context: example  |  Namespace: demo
 
-PVC   PHASE  PODS  REQUESTED  PROVISIONED  FS SIZE    USED  AVAILABLE   USE%  INODE%  FS SAMPLE
-----  -----  ----  ---------  -----------  -------  ------  ---------  -----  ------  ---------
-data  Bound  0+1d    100 GiB      100 GiB  100 GiB  40 GiB     55 GiB  40.0%   10.0%  Fresh
-Pods: active + deleting (d); references do not multiply volume capacity.
+PVC   PHASE                  PODS  REQUESTED  PROVISIONED  FS SIZE    USED  AVAILABLE   USE%  INODE%  FS SAMPLE
+----  -----  --------------------  ---------  -----------  -------  ------  ---------  -----  ------  ---------
+data  Bound  0 active, 1 deleting    100 GiB      100 GiB  100 GiB  40 GiB     55 GiB  40.0%   10.0%  Fresh
 
 Declared consumers (runtime unverified)
   demo/data
@@ -20,6 +19,6 @@ Declared consumers (runtime unverified)
 
 Selection: complete (1 matched)
 Metrics: 1/1 claims fresh and complete; inodes: 1/1
-Latest sample: 2026-11-06T19:59:50Z
+Latest sample: 10s ago (2026-11-06T19:59:50Z)
 Filesystem totals are per claim, not physical storage totals.
 Collection cost: 5 requests (base 1, enrichment 3/256, kubelet 1, Prometheus 0); 1780 bytes read.

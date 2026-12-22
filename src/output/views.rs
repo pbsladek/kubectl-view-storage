@@ -1,8 +1,7 @@
 //! Text views over the same finalized report and record index.
 use super::{
-    TextContext, TextTable, amount, cell, empty, group_label, group_table, human_label,
-    inode_percent, items, metric_cells, metric_status, percent, pod_count, record_identity,
-    summary_row, tree,
+    TextContext, TextTable, amount, cell, group_label, group_table, human_label, inode_percent,
+    items, metric_cells, metric_status, percent, pod_count, record_identity, summary_row, tree,
 };
 use crate::work::Checkpoint;
 use serde_json::Value;
@@ -19,10 +18,7 @@ pub(super) fn tree_view<C: Checkpoint>(
     for group in groups {
         tree(&mut table, group, "", "", context, control)?;
     }
-    table.draw(out, control)?;
-    if context.records.is_empty() {
-        empty(out, value);
-    }
+    table.draw(out, &mut false, control)?;
     Ok(())
 }
 
@@ -77,17 +73,7 @@ pub(super) fn table_view<C: Checkpoint>(
         }
         table.rows.push(row);
     }
-    table.draw(out, control)?;
-    if items(&value["records"]).any(|r| {
-        r["terminating_consumer_count"]
-            .as_u64()
-            .is_some_and(|n| n > 0)
-    }) {
-        out.push_str("Pods: active + deleting (d); references do not multiply volume capacity.\n");
-    }
-    if context.records.is_empty() {
-        empty(out, value);
-    }
+    table.draw(out, &mut false, control)?;
     Ok(())
 }
 
@@ -110,7 +96,7 @@ pub(super) fn summary_view<C: Checkpoint>(
             control,
         )?;
     }
-    table.draw(out, control)?;
+    table.draw(out, &mut false, control)?;
     Ok(())
 }
 

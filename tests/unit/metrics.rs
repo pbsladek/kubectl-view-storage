@@ -310,3 +310,20 @@ fn ten_thousand_repeated_samples_retain_tuples_and_exact_range() {
         ))
     );
 }
+
+#[test]
+fn equal_time_selection_orders_nodes_before_provider_metadata() {
+    let graph = run(include_str!("../../examples/contract/healthy/input.json"));
+    let kubelet = graph.records[0].filesystem.selected().unwrap().clone();
+    let mut prometheus = kubelet.clone();
+    prometheus.source.provider = crate::cli::MetricsSource::Prometheus;
+    prometheus.source.node = "node-a".into();
+    prometheus.source.pod_id = None;
+    for candidates in [
+        vec![kubelet.clone(), prometheus.clone()],
+        vec![prometheus.clone(), kubelet],
+    ] {
+        let family = select(candidates, "no_sample");
+        assert_eq!(family.selected().unwrap().source, prometheus.source);
+    }
+}

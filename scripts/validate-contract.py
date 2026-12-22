@@ -387,10 +387,10 @@ def check_views(scenario, report):
         check("Context: example" in text and "Selection: " in text and "Metrics: " in text, "scope/completeness absent")
         if not report["selection"]["complete"]:
             check("Selection: incomplete" in text and "lower bounds" in text, "incomplete selection hidden")
-            check("No matching resources." not in text, "false empty-success message")
+            check("matched the selected filters." not in text, "false empty-success message")
         if view == "issues":
             check(all(f["code"] in text for f in report["findings"]), "issue view lost a finding")
-        if "--wide" in scenario["view_options"][view]:
+        if "--wide" in scenario["view_options"][view] and report["records"]:
             check("runtime unverified" in text, "wide output asserts runtime mounts")
             check(all(m["path"] in text for e in report["relationships"] for m in e["mounts"]), "wide output lost a path")
 

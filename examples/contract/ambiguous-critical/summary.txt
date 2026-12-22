@@ -6,6 +6,7 @@ GROUP           COUNT  REQUESTED  PROVISIONED  FS SIZE  USED  AVAILABLE  USE%  M
 TOTAL               1    100 GiB      100 GiB       --    --         --    --  0/1 Unavailable  1 Bound
 Node: worker-a      1    100 GiB      100 GiB       --    --         --    --  0/1 Unavailable  1 Bound
 Node: worker-b      1    100 GiB      100 GiB       --    --         --    --  0/1 Unavailable  1 Bound
+Key: -- means unknown; n/a means not applicable.
 
 Selection: complete (1 matched)
 Metrics: 0/1 claims fresh and complete; inodes: 1/1

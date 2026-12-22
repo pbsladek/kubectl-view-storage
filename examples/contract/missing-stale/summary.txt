@@ -5,6 +5,7 @@ GROUP        COUNT  REQUESTED  PROVISIONED  FS SIZE  USED  AVAILABLE  USE%  METR
 -----------  -----  ---------  -----------  -------  ----  ---------  ----  ---------------  -------
 TOTAL            2    200 GiB      200 GiB       --    --         --    --  0/2 Unavailable  2 Bound
 Class: fast      2    200 GiB      200 GiB       --    --         --    --  0/2 Unavailable  2 Bound
+Key: -- means unknown; n/a means not applicable.
 
 Selection: complete (2 matched)
 Metrics: 0/2 claims fresh and complete; inodes: 0/2

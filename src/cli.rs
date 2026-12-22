@@ -12,10 +12,15 @@ pub enum Kind {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum View {
+    /// Show storage grouped in a hierarchy.
     Tree,
+    /// List individual claims or volumes.
     Table,
+    /// Show totals for each group.
     Summary,
+    /// Show findings and their evidence.
     Issues,
+    /// Show size distributions and storage statistics.
     Stats,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -205,100 +210,156 @@ pub struct Filters {
 #[command(
     name = "kubectl-view-storage",
     version,
+    override_usage = "kubectl view-storage [OPTIONS]",
+    before_help = "Examples:\n  kubectl view-storage -n payments --view table\n  kubectl view-storage -n payments -u --view issues\n  kubectl view-storage -A --view summary",
     about = "Inspect persistent storage inventory, consumers, and usage"
 )]
 pub struct Cli {
-    /// Print package version, build revision, compiler, and report schema, then exit.
-    #[arg(long)]
-    pub build_info: bool,
-    /// Print shell completions without reading kubeconfig or contacting a cluster.
-    #[arg(long, value_enum)]
-    pub completions: Option<CompletionShell>,
-    #[arg(short = 'n', long, conflicts_with = "all_namespaces")]
+    /// Show storage in this namespace.
+    #[arg(
+        help_heading = "Scope",
+        short = 'n',
+        long,
+        conflicts_with = "all_namespaces"
+    )]
     pub namespace: Option<String>,
-    #[arg(short = 'A', long)]
+    /// Show storage across all namespaces.
+    #[arg(help_heading = "Scope", short = 'A', long)]
     pub all_namespaces: bool,
-    #[arg(long)]
+    /// Use this kubeconfig context.
+    #[arg(help_heading = "Scope", long)]
     pub context: Option<String>,
-    #[arg(long)]
+    /// Read cluster configuration from this file.
+    #[arg(help_heading = "Scope", long)]
     pub kubeconfig: Option<PathBuf>,
-    #[arg(short = 'u', long)]
-    pub utilization: bool,
-    #[arg(long, value_enum, default_value = "kubelet")]
-    pub metrics_source: MetricsSource,
-    /// Explicit Prometheus base URL; Kubernetes credentials are never reused.
-    #[arg(long)]
-    pub prometheus_url: Option<String>,
-    #[arg(long)]
-    pub prometheus_token_file: Option<PathBuf>,
-    #[arg(long)]
-    pub prometheus_ca_file: Option<PathBuf>,
-    /// Exact cluster label selector, e.g. cluster=production.
-    #[arg(long)]
-    pub prometheus_cluster: Option<String>,
-    /// Assert that the endpoint contains only the selected Kubernetes cluster.
-    #[arg(long, conflicts_with = "prometheus_cluster")]
-    pub prometheus_single_cluster: bool,
-    #[arg(short = 'g', long = "group-by", value_delimiter = ',')]
-    pub group_by: Option<Vec<Dimension>>,
-    #[arg(long, value_enum, default_value = "tree")]
+    /// Choose a storage inventory, summary, issues, or statistics view.
+    #[arg(help_heading = "Report", long, value_enum, default_value = "tree")]
     pub view: View,
-    #[arg(long)]
+    /// Show filesystem usage and sample freshness.
+    #[arg(help_heading = "Report", short = 'u', long)]
+    pub utilization: bool,
+    /// Group from outermost to innermost, e.g. -g namespace,storageclass.
+    #[arg(
+        help_heading = "Report",
+        short = 'g',
+        long = "group-by",
+        value_delimiter = ','
+    )]
+    pub group_by: Option<Vec<Dimension>>,
+    /// Include volume details, declared consumers, and collection costs.
+    #[arg(help_heading = "Report", long)]
     pub wide: bool,
-    #[arg(short = 'o', long, value_enum, default_value = "text")]
+    /// Choose the report format.
+    #[arg(
+        help_heading = "Report",
+        short = 'o',
+        long,
+        value_enum,
+        default_value = "text"
+    )]
     pub output: Output,
-    #[arg(long, value_enum, default_value = "pvc")]
+    /// Units for text views and stats CSV: auto, B, KB..PB, or KiB..PiB (case insensitive).
+    #[arg(help_heading = "Report", long, alias = "unit", default_value = "auto")]
+    pub units: crate::calculations::Unit,
+    /// Sort records by field and direction, for example name:asc.
+    #[arg(help_heading = "Report", long, default_value = "name:asc")]
+    pub sort: Sort,
+    /// Choose when to color terminal output.
+    #[arg(help_heading = "Report", long, value_enum, default_value = "auto")]
+    pub color: Color,
+    /// List claims (pvc) or persistent volumes (pv).
+    #[arg(help_heading = "Filters", long, value_enum, default_value = "pvc")]
     pub kind: Kind,
-    #[arg(short = 'l', long)]
+    /// Filter inventory by Kubernetes label selector.
+    #[arg(help_heading = "Filters", short = 'l', long)]
     pub selector: Option<String>,
-    #[arg(long)]
+    /// Filter by claim name.
+    #[arg(help_heading = "Filters", long)]
     pub pvc: Option<String>,
-    #[arg(long)]
+    /// Filter by persistent volume name.
+    #[arg(help_heading = "Filters", long)]
     pub pv: Option<String>,
-    #[arg(long)]
+    /// Filter by storage class (use an empty string for classless volumes).
+    #[arg(help_heading = "Filters", long)]
     pub storage_class: Option<String>,
-    #[arg(long)]
+    /// Filter by storage driver.
+    #[arg(help_heading = "Filters", long)]
     pub driver: Option<String>,
-    #[arg(long)]
+    /// Filter by the node hosting a consumer.
+    #[arg(help_heading = "Filters", long)]
     pub node: Option<String>,
     /// Select claims referenced by live pods controlled by this StatefulSet.
-    #[arg(long, alias = "sts")]
+    #[arg(help_heading = "Filters", long, alias = "sts")]
     pub statefulset: Option<String>,
     /// Select live claims by verified controller, e.g. deployment/api or cronjob/backup.
-    #[arg(long, value_parser=crate::workloads::selector)]
+    #[arg(help_heading = "Filters", long, value_parser=crate::workloads::selector)]
     pub workload: Option<String>,
-    /// Units for text views and stats CSV: auto, B, KB..PB, or KiB..PiB (case insensitive).
-    #[arg(long, alias = "unit", default_value = "auto")]
-    pub units: crate::calculations::Unit,
+    /// Choose the source of usage measurements.
+    #[arg(
+        help_heading = "Observation",
+        long,
+        value_enum,
+        default_value = "kubelet"
+    )]
+    pub metrics_source: MetricsSource,
+    /// Explicit Prometheus base URL; Kubernetes credentials are never reused.
+    #[arg(help_heading = "Observation", long)]
+    pub prometheus_url: Option<String>,
+    /// Read the Prometheus bearer token from this file.
+    #[arg(help_heading = "Observation", long)]
+    pub prometheus_token_file: Option<PathBuf>,
+    /// Trust this CA certificate for Prometheus.
+    #[arg(help_heading = "Observation", long)]
+    pub prometheus_ca_file: Option<PathBuf>,
+    /// Exact cluster label selector, e.g. cluster=production.
+    #[arg(help_heading = "Observation", long)]
+    pub prometheus_cluster: Option<String>,
+    /// Assert that the endpoint contains only the selected Kubernetes cluster.
+    #[arg(
+        help_heading = "Observation",
+        long,
+        conflicts_with = "prometheus_cluster"
+    )]
+    pub prometheus_single_cluster: bool,
     /// Earlier JSON report used to calculate observed growth and time to full.
-    #[arg(long, value_name = "REPORT.json")]
+    #[arg(help_heading = "Observation", long, value_name = "REPORT.json")]
     pub compare: Option<PathBuf>,
-    /// Refresh after each completed collection; stats keeps the preceding sample.
-    #[arg(long, value_parser=duration)]
+    /// Refresh after each collection, e.g. --watch 30s. Use ms, s, m, or h.
+    #[arg(help_heading = "Observation", long, value_parser=duration)]
     pub watch: Option<Duration>,
     /// Stop after this many watch cycles (otherwise continue until interrupted).
-    #[arg(long, requires = "watch", value_parser=clap::value_parser!(u32).range(1..))]
+    #[arg(help_heading = "Observation", long, requires = "watch", value_parser=clap::value_parser!(u32).range(1..))]
     pub watch_count: Option<u32>,
-    #[arg(long, default_value = "name:asc")]
-    pub sort: Sort,
-    #[arg(long, value_parser=duration, default_value="10s")]
-    pub request_timeout: Duration,
-    #[arg(long, value_parser=duration, default_value="60s")]
-    pub timeout: Duration,
-    #[arg(long, value_parser=clap::value_parser!(u8).range(1..=64), default_value_t=8)]
-    pub concurrency: u8,
-    #[arg(long, value_parser=duration, default_value="5m")]
+    /// Treat samples older than this duration as stale.
+    #[arg(help_heading = "Observation", long, value_parser=duration, default_value="5m")]
     pub max_metrics_age: Duration,
-    #[arg(long, default_value = "80")]
+    /// Warn when usage reaches this percentage.
+    #[arg(help_heading = "Health checks", long, default_value = "80")]
     pub warn_used: Threshold,
-    #[arg(long, default_value = "90")]
+    /// Report critical pressure when usage reaches this percentage.
+    #[arg(help_heading = "Health checks", long, default_value = "90")]
     pub critical_used: Threshold,
-    #[arg(long)]
+    /// Require complete, fresh byte metrics for eligible volumes. Exit 4 if inconclusive.
+    #[arg(help_heading = "Health checks", long)]
     pub require_metrics: bool,
-    #[arg(long, value_parser=fail_level)]
+    /// Exit 3 for findings at or above this severity, or 4 if the check is inconclusive.
+    #[arg(help_heading = "Health checks", long, value_parser=fail_level)]
     pub fail_on: Option<Severity>,
-    #[arg(long, value_enum, default_value = "auto")]
-    pub color: Color,
+    /// Limit collection time, e.g. --timeout 2m. Use ms, s, m, or h.
+    #[arg(help_heading = "Collection limits", long, value_parser=duration, default_value="60s")]
+    pub timeout: Duration,
+    /// Limit the duration of each API request.
+    #[arg(help_heading = "Collection limits", long, value_parser=duration, default_value="10s")]
+    pub request_timeout: Duration,
+    /// Limit the number of simultaneous requests.
+    #[arg(help_heading = "Collection limits", long, value_parser=clap::value_parser!(u8).range(1..=64), default_value_t=8)]
+    pub concurrency: u8,
+    /// Print package version, build revision, compiler, and report schema, then exit.
+    #[arg(help_heading = "Utilities", long)]
+    pub build_info: bool,
+    /// Print shell completions without reading kubeconfig or contacting a cluster.
+    #[arg(help_heading = "Utilities", long, value_enum)]
+    pub completions: Option<CompletionShell>,
 }
 
 #[derive(Debug, Clone, Copy, clap::ValueEnum)]
@@ -383,6 +444,13 @@ impl Cli {
     }
 
     fn validate_filter_values(&self) -> Result<(), String> {
+        if self
+            .storage_class
+            .as_deref()
+            .is_some_and(|name| name.chars().any(char::is_control))
+        {
+            return Err("--storage-class must contain no control characters".into());
+        }
         for (flag, value) in [
             ("namespace", &self.namespace),
             ("context", &self.context),

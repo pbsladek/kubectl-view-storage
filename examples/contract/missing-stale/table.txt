@@ -5,6 +5,7 @@ PVC      PHASE  PODS  REQUESTED  PROVISIONED  FS SIZE    USED  AVAILABLE   USE% 
 -------  -----  ----  ---------  -----------  -------  ------  ---------  -----  -------------  ---------
 missing  Bound     1    100 GiB      100 GiB       --      --         --     --             --  No sample
 stale    Bound     1    100 GiB      100 GiB  100 GiB  40 GiB     55 GiB  40.0%  10.0% (stale)  Stale
+Key: -- means unknown; n/a means not applicable.
 
 Declared consumers (runtime unverified)
   demo/missing

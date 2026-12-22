@@ -11,6 +11,6 @@ Selection: complete (1 matched)
 Metrics: 0/1 claims fresh and complete; inodes: 1/1
 Bytes unavailable: 1 metrics disagreement
 Strict critical check inconclusive: conflicting fresh candidates report critical pressure.
-Findings: 1 warning (details: --view issues)
+Findings: 1 warning
 Shared references: do not add sibling totals; the root counts each volume once.
 Filesystem totals are per claim, not physical storage totals.

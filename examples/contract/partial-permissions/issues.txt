@@ -5,7 +5,7 @@ No observed findings in selected records.
 
 Selection: complete (1 matched)
 Metrics: 1/1 claims fresh and complete; inodes: 1/1
-Latest sample: 2026-11-06T19:59:50Z
+Latest sample: 10s ago (2026-11-06T19:59:50Z)
 * Partial capacity: sum of known values; unknown values are excluded.
 Collection note [forbidden]: PV get denied; claim and telemetry remain visible.
 Filesystem totals are per claim, not physical storage totals.

@@ -3,6 +3,38 @@ use super::*;
 use crate::policy::Exit;
 
 #[test]
+fn sample_age_uses_collection_time_and_preserves_future_observations() {
+    let finished = Value::from("2026-12-22T18:06:00Z");
+    for (timestamp, expected) in [
+        ("2026-12-22T18:04:00Z", "2m ago"),
+        ("2026-12-22T18:06:05Z", "5s after collection"),
+    ] {
+        assert_eq!(
+            sample_time(&Value::from(timestamp), &finished),
+            format!("{expected} ({timestamp})")
+        );
+    }
+}
+
+#[test]
+fn backing_size_explanation_precedes_wide_details_and_coverage() {
+    let mut report = Report {
+        document: serde_json::from_str(include_str!("../../examples/contract/healthy/report.json"))
+            .unwrap(),
+        exit: Exit::Success,
+        strict_conflict: None,
+    };
+    report.document["records"][0]["provisioned_bytes"] = "1".into();
+    let output = text(&report, View::Table, true, false);
+    let note = output
+        .find("1 volume. The driver may be reporting")
+        .unwrap();
+    assert!(output.find("FS SIZE").unwrap() < note);
+    assert!(note < output.find("Declared consumers").unwrap());
+    assert!(note < output.find("Metrics:").unwrap());
+}
+
+#[test]
 fn explicit_units_apply_to_inventory_metrics_and_issue_evidence_without_changing_data() {
     let report = Report {
         document: serde_json::from_str(include_str!(
@@ -592,5 +624,24 @@ fn terminal_metric_labels_preserve_partial_stale_block_and_conflicting_states() 
         metric["status"] = state.into();
         metric["reason"] = reason.into();
         assert_eq!(metric_status(&metric), expected);
+    }
+}
+
+#[test]
+fn stats_distinguishes_inapplicable_and_unknown_filesystem_percentages() {
+    let report = serde_json::json!({"calculations":{"rows":[
+        {"label":"block-only","totals":{"filesystem":{"status":"not_applicable"}}},
+        {"label":"unobserved","totals":{"filesystem":{"status":"unavailable"}}}
+    ]}});
+    let mut out = String::new();
+    statistics::statistics_text(&mut out, &report, true, false, &mut Unbounded).unwrap();
+    assert_eq!(out.matches("Key: -- means unknown").count(), 1);
+    let usage = out.split_once("Reported filesystem usage").unwrap().1;
+    for (label, expected) in [("block-only", "n/a"), ("unobserved", "--")] {
+        let row = usage
+            .lines()
+            .find(|line| line.trim_start().starts_with(label))
+            .unwrap();
+        assert_eq!(row.split_whitespace().nth(4), Some(expected));
     }
 }
